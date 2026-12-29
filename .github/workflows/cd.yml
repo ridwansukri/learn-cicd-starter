@@ -7,6 +7,10 @@ on:
 jobs:
   Deploy:
     runs-on: ubuntu-latest
+    permissions:
+      contents: 'read'
+      id-token: 'write'
+
     steps:
       - name: Clone repo
         uses: actions/checkout@v4
@@ -18,3 +22,16 @@ jobs:
 
       - name: Build binary for production
         run: ./scripts/buildprod.sh
+
+      - name: Authenticate to Google Cloud
+        id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/529148340424/locations/global/workloadIdentityPools/github/providers/my-repo
+          service_account: 'cloud-run-deployer@predictive-host-493513-c8.iam.gserviceaccount.com'
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Build and push Docker image
+        run: gcloud builds submit --tag us-central1-docker.pkg.dev/predictive-host-493513-c8/notely-ar-repo/notely:latest .
